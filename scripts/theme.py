@@ -3,7 +3,7 @@
 Lê sempre a versão original (commit 06118db) e reaplica cor + efeitos, então pode rodar quantas vezes quiser:
     python3 scripts/theme.py violeta assets     # opções: rosso, mp4 (claro), violeta, azul, sunset, mclaren
 """
-import re, subprocess, sys, pathlib
+import re, subprocess, sys, pathlib, json, urllib.request
 BASE = "06118db"
 THEMES = {
   "violeta": dict(A="#A78BFA", B="#22D3EE", dim="#251E45"),
@@ -18,7 +18,7 @@ NEUTRAL = {"#0A0A0B":"#08080D","#111113":"#0E0E16","#232327":"#22222F","#34343A"
 FILES = ["header","card-finsight","card-enduro","card-datapulse","card-olist","btn-linkedin","btn-portfolio","btn-email"]
 
 def src(name):
-    return subprocess.check_output(["git","show",f"{BASE}:assets/{name}.svg"], text=True)
+    return subprocess.check_output(["git","show",f"{BASE}:assets/{name}.svg"], text=True, encoding="utf-8")
 
 def recolor(s, t):
     m = dict(NEUTRAL); m.update({"#D4FF3A": t["A"], "#3B4714": t["dim"]})
@@ -220,5 +220,236 @@ def build_rosso(outdir):
             s = re.sub(r"#[0-9A-Fa-f]{6}\b", lambda x: DARK.get(x.group(0).upper(), x.group(0)), s)
         (out / f"{n}.svg").write_text(s)
 
+# ---------------------------------------------------------------------------
+# Tema "pipeline": azul-grafite sóbrio, um único acento (verde de "success") e o
+# header vira um DAG de lineage. Uso: python scripts/theme.py pipeline assets
+BG, PANEL, LN, LN2, MUT, SEC, TXT, ACC, ACCD = ("#0B0F14", "#10161D", "#1C2530", "#2A3542",
+    "#5D6B7B", "#8D9AAA", "#E6EDF3", "#3DDC97", "#0E2A20")
+PIPE = {"#0A0A0B": BG, "#111113": PANEL, "#232327": LN, "#34343A": LN2, "#56565C": MUT,
+        "#8C8C93": SEC, "#F4F4F2": TXT, "#D4FF3A": ACC, "#3B4714": ACCD, "#FF5C5C": "#F0616D"}
+
+def pipe_recolor(s):
+    return re.sub(r"#[0-9A-Fa-f]{6}\b", lambda x: PIPE.get(x.group(0).upper(), x.group(0)), s)
+
+def pipe_header():
+    style = re.search(r"<style>.*?</style>", src("header"), re.S).group(0)  # fontes Geist embutidas
+    style = style.replace("</style>", ".flow{animation:f 1.2s linear infinite}@keyframes f{to{stroke-dashoffset:-14}}</style>")
+    node = lambda x, y, w, label, on=False: (
+        f'<rect x="{x}" y="{y}" width="{w}" height="30" rx="7" fill="{ACCD if on else BG}" stroke="{ACC if on else LN2}"/>'
+        f'<text x="{x + w / 2}" y="{y + 19}" class="m4" font-size="11" fill="{ACC if on else TXT}" text-anchor="middle">{label}</text>')
+    edge = lambda d: f'<path class="flow" d="{d}" fill="none" stroke="{LN2}" stroke-width="1.5" stroke-dasharray="3 4"/>'
+    spine = "C{a} 202 784 198 784 214 L784 272 C784 318 {b} 314 {b} 330"
+    packet = lambda a, b, delay: (f'<circle r="3" fill="{ACC}"><animateMotion dur="3.2s" begin="{delay}s" repeatCount="indefinite" '
+                                  f'path="M{a} 186 {spine.format(a=a, b=b)}"/></circle>')
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 440" width="1000" height="440" role="img" '
+        f'aria-label="João Pedro Cavalchi, engenheiro de dados">{style}'
+        '<defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#FFFFFF" stroke-opacity=".035"/></pattern>'
+        '<clipPath id="clip"><rect width="1000" height="440" rx="20"/></clipPath></defs>'
+        f'<rect x=".5" y=".5" width="999" height="439" rx="20" fill="{BG}" stroke="{LN}"/>'
+        '<rect width="1000" height="440" fill="url(#grid)" clip-path="url(#clip)"/>'
+        f'<text x="48" y="58" class="m4" font-size="13" fill="{SEC}">cavalchi / data engineering</text>'
+        f'<circle class="pulse" cx="782" cy="54" r="4" fill="{ACC}"/>'
+        f'<text x="952" y="58" class="m4" font-size="13" fill="{TXT}" text-anchor="end">status: open_to_work</text>'
+        f'<text x="44" y="178" class="g6" font-size="92" fill="{TXT}" letter-spacing="-4">João Pedro</text>'
+        f'<text x="44" y="268" class="g6" font-size="92" fill="{TXT}" letter-spacing="-4">Cavalchi<tspan fill="{ACC}">.</tspan></text>'
+        f'<text x="48" y="330" class="g4" font-size="21" fill="{TXT}">Engenheiro de dados. Faço dado bagunçado chegar</text>'
+        f'<text x="48" y="359" class="g4" font-size="21" fill="{SEC}">limpo, testado e no horário.</text>'
+        f'<text x="48" y="404" class="m4" font-size="13" fill="{MUT}">python  ·  sql  ·  dbt  ·  airflow  ·  postgresql  ·  docker</text>'
+        # painel de lineage: fontes → ingestão → modelos testados → consumo
+        f'<rect x="616" y="88" width="336" height="316" rx="14" fill="{PANEL}" stroke="{LN}"/>'
+        f'<text x="636" y="118" class="m5" font-size="13" fill="{TXT}">lineage</text>'
+        f'<text x="932" y="118" class="m4" font-size="11" fill="{MUT}" text-anchor="end">dag · daily</text>'
+        f'<line x1="616" y1="134" x2="952" y2="134" stroke="{LN}"/>'
+        + "".join(edge(f"M{a} 186 C{a} 202 784 198 784 214") for a in (684, 784, 884))
+        + edge("M784 244 L784 272")
+        + "".join(edge(f"M784 302 C784 318 {b} 314 {b} 330") for b in (714, 854))
+        + node(642, 156, 84, "api") + node(742, 156, 84, "pdf") + node(842, 156, 84, "csv")
+        + node(704, 214, 160, "ingest · python") + node(704, 272, 160, "dbt · tested")
+        + node(650, 330, 128, "dashboards", True) + node(790, 330, 128, "rag analyst", True)
+        + packet(684, 714, 0) + packet(884, 854, 1.1) + packet(784, 854, 2.2)
+        + f'<circle cx="640" cy="382" r="3.5" fill="{ACC}"/>'
+        f'<text x="650" y="386" class="m4" font-size="11" fill="{ACC}">last_run: success</text>'
+        f'<text x="932" y="386" class="m4" font-size="11" fill="{MUT}" text-anchor="end">0 testes falhando</text>'
+        '</svg>')
+
+# --- cards de projeto (1000x320): texto + 3 números reais à esquerda, painel próprio à direita
+RED, AMB = "#F0616D", "#E3B341"
+T = lambda x, y, txt, cls="m4", size=11, fill=SEC, extra="": f'<text x="{x}" y="{y}" class="{cls}" font-size="{size}" fill="{fill}"{extra}>{txt}</text>'
+R = lambda x, y, w, h, fill=BG, stroke=LN2, rx=7, extra="": f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{fill}" stroke="{stroke}"{extra}/>'
+
+def fonts(css=""):
+    st = re.search(r"<style>.*?</style>", src("header"), re.S).group(0)  # Geist embutida
+    st = re.sub(r"@keyframes k\d\{.*?\}\}\.r\d\{[^}]*\}", "", st)
+    return st.replace("</style>", ".flow{animation:f 1.2s linear infinite}@keyframes f{to{stroke-dashoffset:-14}}"
+                      ".caret{animation:c 1s steps(1) infinite}@keyframes c{50%{opacity:0}}" + css + "</style>")
+
+def pipe_card(num, name, tags, desc, metrics, link, cta, title, meta, panel, css=""):
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 320" width="1000" height="320" role="img" aria-label="{name}">',
+           fonts(css),
+           '<defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#FFFFFF" stroke-opacity=".03"/></pattern></defs>',
+           R(.5, .5, 999, 319, BG, LN, 18),
+           f'<path d="M18 .75 H180" stroke="{ACC}" stroke-opacity=".7" stroke-width="1.5"/>',
+           f'<rect x="44" y="40" width="2" height="12" fill="{ACC}"/>', T(52, 50, num, "m5", 12, ACC),
+           T(80, 50, tags, size=11, fill=MUT, extra=' letter-spacing="0.6"'),
+           T(42, 104, name, "g6", 40, TXT, ' letter-spacing="-1.5"'),
+           T(44, 140, desc[0], "g4", 16), T(44, 162, desc[1], "g4", 16)]
+    for i, (v, lab) in enumerate(metrics):
+        x = 44 + i * 142
+        out += [f'<line x1="{x}" y1="194" x2="{x}" y2="252" stroke="{LN2}"/>',
+                T(x + 12, 224, v, "g6", 24, TXT, ' letter-spacing="-0.5"'), T(x + 12, 246, lab, size=11, fill=MUT)]
+    out += [f'<line x1="44" y1="274" x2="460" y2="274" stroke="{LN}"/>', T(44, 298, link, fill=MUT),
+            T(460, 298, cta, "m5", 12, ACC, ' text-anchor="end"'),
+            R(500, 28, 456, 264, PANEL, LN, 12), '<rect x="500" y="68" width="456" height="224" fill="url(#g)"/>',
+            T(520, 54, title, "m5", 12, TXT), T(936, 54, meta, fill=MUT, extra=' text-anchor="end"'),
+            f'<line x1="500" y1="68" x2="956" y2="68" stroke="{LN}"/>', panel, '</svg>']
+    return "".join(out)
+
+def fade(n, period, start=8, step=6):
+    """CSS que faz a linha i aparecer em sequência e sumir no fim do ciclo."""
+    css = ""
+    for i in range(n):
+        a = start + i * step
+        css += (f".l{i}{{animation:l{i} {period}s linear infinite}}"
+                f"@keyframes l{i}{{0%,{a}%{{opacity:0}}{a + 1}%,94%{{opacity:1}}100%{{opacity:0}}}}")
+    return css
+
+def finsight():
+    rows = [("retrieve", "daily_metrics → pgvector · k=5", SEC), ("context", "PETR4.SA · VALE3.SA · ITUB4.SA", SEC),
+            ("generate", "llama-3.3-70b via groq", SEC), ("answer", "só com o que o pipeline carregou ✓", ACC)]
+    p = [R(520, 84, 416, 34, BG, LN2, 8), T(534, 106, "›", "m5", 13, ACC),
+         T(550, 106, "qual ativo teve a maior volatilidade na semana?", size=12, fill=TXT),
+         f'<rect class="caret" x="904" y="96" width="7" height="14" fill="{ACC}"/>']
+    for i, (k, v, c) in enumerate(rows):
+        y = 146 + i * 24
+        p += [f'<g class="l{i}">', T(534, y, k, size=11, fill=MUT), T(624, y, v, size=11, fill=c), '</g>']
+    chips, x = ["yahoo/finnhub", "airflow", "dbt", "pgvector", "react"], 520
+    for i, c in enumerate(chips):
+        w = len(c) * 7 + 20
+        p.append(R(x, 248, w, 26, BG, ACC if c == "pgvector" else LN2) + T(x + w / 2, 265, c, size=10, fill=TXT, extra=' text-anchor="middle"'))
+        if i < len(chips) - 1:
+            p.append(f'<line class="flow" x1="{x + w + 3}" y1="261" x2="{x + w + 13}" y2="261" stroke="{MUT}" stroke-width="1.5" stroke-dasharray="3 4"/>')
+        x += w + 16
+    return pipe_card("01", "FinSight", "AIRFLOW · DBT · PGVECTOR · LLAMA 3.3",
+                     ("Pipeline diário de ações da B3 com um analista RAG", "que só responde com o que o pipeline carregou."),
+                     [("seg–sex", "roda 19:30 BRT"), ("3", "tickers monitorados"), ("RAG", "sobre pgvector")],
+                     "github.com/Cavalchi/FinSight", "ver projeto ↗", "rag_analyst", "resposta ancorada", "".join(p), fade(4, 9, 10, 12))
+
+RACE_URL = "https://wecsp.netlify.app/data/race.json"  # fonte única: os números que o próprio site do EnduroMetrics publica
+
+def race():
+    return json.load(urllib.request.urlopen(RACE_URL, timeout=20))
+
+def enduro():
+    d = race(); f = d["facts"]
+    steps = [("ritmo", f["gap_pace"]), (f"pits {f['stops_alpine']}×{f['stops_bmw']}", f["gap_pits"]),
+             ("FCY", f["gap_fcy"]), ("volta 1", f["gap_rest"]), ("final", round(f["final_gap"], 1))]
+    assert abs(sum(v for _, v in steps[:-1]) - steps[-1][1]) < 0.15, "decomposição não fecha no gap oficial"
+    base, k, y0, acc, p = 0.0, 1.9, 250, 0.0, []
+    for i, (lab, v) in enumerate(steps):
+        x = 540 + i * 82
+        lo, hi = (0, v) if lab == "final" else (min(acc, acc + v), max(acc, acc + v))
+        color = TXT if lab == "final" else (ACC if v < 0 else RED)
+        h = max((hi - lo) * k, 2)
+        p.append(f'<rect class="bar" style="animation-delay:{i * .25}s" x="{x}" y="{y0 - hi * k:.1f}" width="56" height="{h:.1f}" rx="3" fill="{color}" fill-opacity="{1 if lab == "final" else .8}"/>')
+        p.append(T(x + 28, f"{y0 - hi * k - 8:.1f}", f"{v:+.1f}", "m5", 11, color, ' text-anchor="middle"'))
+        p.append(T(x + 28, 274, lab, size=10, fill=MUT, extra=' text-anchor="middle"'))
+        if lab != "final":
+            acc += v
+            p.append(f'<line x1="{x + 56}" y1="{y0 - acc * k:.1f}" x2="{x + 82}" y2="{y0 - acc * k:.1f}" stroke="{MUT}" stroke-dasharray="2 3"/>')
+    p.append(f'<line x1="524" y1="{y0}" x2="932" y2="{y0}" stroke="{LN2}"/>')
+    css = ".bar{transform-box:fill-box;transform-origin:bottom;animation:gr .9s cubic-bezier(.2,.8,.2,1) both}@keyframes gr{from{transform:scaleY(0)}}"
+    return pipe_card("02", "EnduroMetrics", "PYTHON · PDFPLUMBER · POSTGRESQL · DBT",
+                     ("Cronometragem oficial da FIA WEC (PDF + CSV) vira", "warehouse em dbt e um site com a corrida volta a volta."),
+                     [(str(f["laps_led"]), "voltas na liderança"), (f"+{f['final_gap']:.1f}s", f"do vencedor, em P{f['final_position']}"),
+                      (str(d["meta"]["pit_stops"]), "pit stops parseados")],
+                     "wecsp.netlify.app", "ver site ao vivo ↗", "gap_decomposition", "Alpine #35 − BMW #15 · s", "".join(p), css)
+
+def datapulse():
+    layers, p = [("bronze", "#C08457", ACC), ("silver", "#AEB8C4", AMB), ("gold", "#E3B341", ACC)], []
+    for i, (n, c, st) in enumerate(layers):
+        x = 528 + i * 140
+        p += [R(x, 82, 116, 30, BG, LN2), f'<circle cx="{x + 16}" cy="97" r="4" fill="{c}"/>', T(x + 28, 101, n, size=11, fill=TXT),
+              f'<circle class="pulse" cx="{x + 102}" cy="97" r="3.5" fill="{st}"/>']
+        if i < 2:
+            p.append(f'<line class="flow" x1="{x + 120}" y1="97" x2="{x + 136}" y2="97" stroke="{MUT}" stroke-width="1.5" stroke-dasharray="3 4"/>')
+    for i, (n, v) in enumerate([("completeness", 98), ("accuracy", 96), ("consistency", 91), ("freshness", 84), ("uniqueness", 99)]):
+        y = 132 + i * 19
+        p += [T(528, y + 9, n, size=10, fill=MUT), f'<rect x="640" y="{y}" width="240" height="8" rx="4" fill="{LN}"/>',
+              f'<rect class="bar" style="animation-delay:{i * .15}s" x="640" y="{y}" width="{240 * v / 100:.0f}" height="8" rx="4" fill="{AMB if v < 90 else ACC}"/>',
+              T(928, y + 9, v, "m5", 10, TXT, ' text-anchor="end"')]
+    p += [R(520, 236, 416, 34, "#2A2210", "#5A4A1E", 8), f'<circle class="pulse" cx="538" cy="253" r="4" fill="{AMB}"/>',
+          T(552, 257, "schema drift em silver.orders: coluna nova detectada", size=11, fill=AMB)]
+    css = ".bar{transform-box:fill-box;transform-origin:left;animation:gw 1s cubic-bezier(.2,.8,.2,1) both}@keyframes gw{from{transform:scaleX(0)}}"
+    return pipe_card("03", "DataPulse", "PYTHON · FLASK · SQLALCHEMY · PANDAS",
+                     ("Observabilidade de pipelines Bronze → Silver → Gold:", "frescor, qualidade, schema drift e alertas."),
+                     [("3", "camadas medallion"), ("5", "checks de qualidade"), ("4", "tipos de alerta")],
+                     "github.com/Cavalchi/DataPulse", "ver projeto ↗", "medallion_monitor", "dados de demo", "".join(p), css)
+
+def olist():
+    # perfil de memória ilustrativo: leitura inteira estoura, chunksize fica plano
+    full = "M524 236 C600 232 640 200 690 150 S760 96 790 92"
+    saw = "M524 222 " + " ".join(f"L{524 + i * 26 + 20} 210 L{524 + i * 26 + 26} 222" for i in range(15))
+    p = [f'<line x1="524" y1="90" x2="932" y2="90" stroke="{RED}" stroke-dasharray="4 4" stroke-opacity=".7"/>',
+         T(932, 84, "limite de RAM", size=10, fill=RED, extra=' text-anchor="end"'),
+         f'<path class="draw" d="{full}" fill="none" stroke="{RED}" stroke-width="2"/>',
+         f'<g class="l0">{T(798, 96, "OOM ✕", "m5", 11, RED)}</g>',
+         T(540, 186, "read_csv() inteiro", size=10, fill=RED),
+         f'<path class="draw2" d="{saw}" fill="none" stroke="{ACC}" stroke-width="2"/>',
+         T(820, 204, "chunksize", "m5", 11, ACC)]
+    x = 520
+    for i, (n, o) in enumerate([("customers", 1), ("orders", 2), ("order_items", 3), ("products", 1)]):
+        w = len(n) * 7 + 34
+        p += [R(x, 246, w, 28, BG, LN2), f'<circle cx="{x + 13}" cy="260" r="7" fill="{ACC}"/>',
+              T(x + 13, 263.5, o, "m5", 9, BG, ' text-anchor="middle"'), T(x + 25, 264, n, size=10, fill=TXT)]
+        x += w + 10
+    css = (".draw{stroke-dasharray:420;animation:dr 6s ease-out infinite}@keyframes dr{0%{stroke-dashoffset:420}40%,100%{stroke-dashoffset:0}}"
+           ".draw2{stroke-dasharray:820;animation:dr2 6s linear infinite}@keyframes dr2{0%{stroke-dashoffset:820}70%,100%{stroke-dashoffset:0}}"
+           ".l0{animation:o 6s linear infinite}@keyframes o{0%,38%{opacity:0}40%,100%{opacity:1}}")
+    return pipe_card("04", "Pipeline Olist", "PYTHON · PANDAS · SQLALCHEMY · POSTGRESQL",
+                     ("Carga em lotes de milhões de linhas da Olist no", "PostgreSQL, com schema em DDL e FKs respeitadas."),
+                     [("chunks", "memória constante"), ("FK-first", "ordem de inserção"), ("+48 dias", "atraso no Norte/NE")],
+                     "Cavalchi/Pipeline-de-Vendas-E-commerce", "ver projeto ↗", "memory_profile", "etl_olist.py", "".join(p), css)
+
+def dbt_run():
+    """Terminal com o dbt build real do EnduroMetrics (modelos e linhas do README do projeto)."""
+    d = race(); laps = f"{d['meta']['laps_total']:,}"
+    # linhas de cada modelo = tamanho das seções do race.json; fct_pit_strategy não é exportado, vem do README do projeto
+    models = [("staging.stg_laps", laps), ("staging.stg_pit_stops", f"{len(d['pits'])}"), ("staging.stg_classification", f"{len(d['hourly'])}"),
+              ("marts.dim_cars", f"{len(d['classification'])}"), ("marts.fct_stints", f"{len(d['stints'])}"), ("marts.fct_gap_evolution", laps), ("marts.fct_pit_strategy", "17")]
+    lines = [[("$ ", ACC), ("dbt build", TXT), ("   # endurometrics", MUT)],
+             [("Running with dbt · postgres · 7 models", MUT)]]
+    for i, (m, r) in enumerate(models, 1):
+        lines.append([(f"{i} of 7  ", MUT), ("OK  ", ACC), (f"{m} ".ljust(34, "."), TXT), (f" {r.rjust(5)} rows", SEC)])
+    lines += [[("assert ", MUT), ("gap_alpine_bmw == official_gap", TXT), (f"   +{d['facts']['final_gap']:.1f}s ✓", ACC)],
+              [("Completed successfully.", ACC)]]
+    body = []
+    for i, ln in enumerate(lines):
+        y = 92 + i * 22
+        spans = "".join(f'<tspan fill="{c}">{t.replace("&", "&amp;")}</tspan>' for t, c in ln)
+        body.append(f'<text class="l{i} m4" x="44" y="{y}" font-size="13" xml:space="preserve">{spans}</text>')
+    y_end = 92 + (len(lines) - 1) * 22
+    body.append(f'<g class="l{len(lines) - 1}"><rect class="caret" x="{44 + 24 * 7.8:.0f}" y="{y_end - 12}" width="8" height="15" fill="{ACC}"/></g>')
+    css = fade(len(lines), 12, 4, 6)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 344" width="1000" height="344" role="img" '
+            f'aria-label="Terminal rodando dbt build do EnduroMetrics: 7 modelos OK">{fonts(css)}'
+            + R(.5, .5, 999, 343, PANEL, LN, 18)
+            + f'<path d="M.5 48 H999.5" stroke="{LN}"/>'
+            + "".join(f'<circle cx="{28 + i * 18}" cy="24" r="5.5" fill="{LN2}"/>' for i in range(3))
+            + T(500, 29, "~/endurometrics — dbt build", size=12, fill=MUT, extra=' text-anchor="middle"')
+            + T(972, 29, "● prod", size=11, fill=ACC, extra=' text-anchor="end"')
+            + "".join(body) + "</svg>")
+
+def build_pipeline(outdir):
+    out = pathlib.Path(outdir)
+    gen = {"header": pipe_header, "card-finsight": finsight, "card-enduro": enduro,
+           "card-datapulse": datapulse, "card-olist": olist}
+    for n in FILES:
+        s = gen[n]() if n in gen else pipe_recolor(src(n))
+        if n == "btn-portfolio":
+            s = s.replace("Portfólio  ↗", "Site  ↗").replace('aria-label="Portfólio"', 'aria-label="Site"')
+        (out / f"{n}.svg").write_text(s, encoding="utf-8")
+    (out / "dbt-run.svg").write_text(dbt_run(), encoding="utf-8")
+
 if __name__ == "__main__":
-    {"mp4": build_light, "rosso": build_rosso}.get(sys.argv[1], lambda o: build(sys.argv[1], o))(sys.argv[2])
+    {"mp4": build_light, "rosso": build_rosso, "pipeline": build_pipeline}.get(sys.argv[1], lambda o: build(sys.argv[1], o))(sys.argv[2])

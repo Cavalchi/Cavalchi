@@ -2,8 +2,9 @@
 
 <p align="center">
   <a href="https://www.linkedin.com/in/cavalchi/"><img src="./assets/btn-linkedin.svg" height="46" alt="LinkedIn"/></a>&nbsp;
-  <a href="https://cavalchi.netlify.app"><img src="./assets/btn-portfolio.svg" height="46" alt="Portfólio"/></a>&nbsp;
+  <a href="https://cavalchi.netlify.app"><img src="./assets/btn-portfolio.svg" height="46" alt="Site"/></a>&nbsp;
   <a href="mailto:cavalchi@outlook.com"><img src="./assets/btn-email.svg" height="46" alt="Email"/></a>
+
 </p>
 
 <br/>
@@ -16,40 +17,42 @@ Meu sonho ainda é receber uma planilha com o cabeçalho na primeira linha.
 
 ### Trabalho selecionado
 
-<p>
-  <a href="https://github.com/Cavalchi/FinSight"><img src="./assets/card-finsight.svg" width="49%" alt="FinSight: pipeline de mercado com analista RAG"/></a>
-  <a href="https://github.com/Cavalchi/EnduroSaoPaulo"><img src="./assets/card-enduro.svg" width="49%" alt="EnduroMetrics: cronometragem em PDF modelada com dbt"/></a>
-</p>
-<p>
-  <a href="https://github.com/Cavalchi/DataPulse"><img src="./assets/card-datapulse.svg" width="49%" alt="DataPulse: observabilidade para pipelines em camadas"/></a>
-  <a href="https://github.com/Cavalchi/Pipeline-de-Vendas-E-commerce"><img src="./assets/card-olist.svg" width="49%" alt="Pipeline Olist: carga em lotes no PostgreSQL"/></a>
-</p>
+<a href="https://github.com/Cavalchi/FinSight"><img src="./assets/card-finsight.svg" width="100%" alt="FinSight: pipeline diário de ações da B3 com analista RAG"/></a>
 
-<img src="./assets/datalake.svg" width="100%" alt="Um pescador sentado no píer pesca arquivos de dados no data lake e guarda no balde de ETL"/>
+<a href="https://wecsp.netlify.app/"><img src="./assets/card-enduro.svg" width="100%" alt="EnduroMetrics: cronometragem oficial da FIA WEC modelada com dbt, 102 voltas na liderança e +57.0s do vencedor"/></a>
+
+<a href="https://github.com/Cavalchi/DataPulse"><img src="./assets/card-datapulse.svg" width="100%" alt="DataPulse: observabilidade para pipelines Bronze, Silver e Gold"/></a>
+
+<a href="https://github.com/Cavalchi/Pipeline-de-Vendas-E-commerce"><img src="./assets/card-olist.svg" width="100%" alt="Pipeline Olist: carga em lotes no PostgreSQL com memória constante"/></a>
+
+
+<br/><br/>
+
+<img src="./assets/dbt-run.svg" width="100%" alt="Terminal rodando dbt build do EnduroMetrics: 7 modelos OK e o gap final de +57.0s conferido contra o oficial"/>
 
 <br/>
 
 ### Como eu trabalho
 
-**Pipeline sem teste é só um script otimista.** Modelo dbt sobe com teste de unicidade, nulo e relação. Se for pra quebrar, que quebre antes da reunião de segunda.
-
-**Dado bom é dado entediante.** Chega no horário, com o mesmo schema, todo dia. Quando algo muda, alguém fica sabendo antes do usuário.
-
-**Se ninguém consulta a tabela, ela não precisa existir.** Menos modelo, menos custo, menos coisa pra explicar depois.
-
-**`SELECT *` não passa no meu code review.** Nem o meu.
+| Regra | Na prática |
+|---|---|
+| **Pipeline sem teste é só um script otimista** | Modelo dbt sobe com teste de unicidade, nulo e relação. Se for pra quebrar, que quebre antes da reunião de segunda. |
+| **Dado bom é dado entediante** | Chega no horário, com o mesmo schema, todo dia. Quando algo muda, alguém fica sabendo antes do usuário. |
+| **Se ninguém consulta a tabela, ela não precisa existir** | Menos modelo, menos custo, menos coisa pra explicar depois. |
+| **`SELECT *` não passa no meu code review** | Nem o meu. |
 
 <br/>
 
 <p align="center"><sub>Respondo mais rápido no <a href="https://www.linkedin.com/in/cavalchi/">LinkedIn</a>. Por email também chega, só demora um pouco mais.</sub></p>
 
+<p align="center"><img src="https://komarev.com/ghpvc/?username=Cavalchi&label=visitas&color=3DDC97&style=flat-square" alt="Contador de visitas do perfil"/></p>
+
 <!--
   Assets antigos, fora de uso. Continuam em assets/ caso queira voltar com algum:
-  about.svg, connect.svg, divider.svg, galaxy-pipeline.svg, pipeline.svg
+  about.svg, connect.svg, divider.svg, galaxy-pipeline.svg, pipeline.svg, datalake.svg (pescador, de scripts/datalake.py)
 
   Os SVGs atuais (header, card-*, btn-*) têm a fonte Geist embutida.
-  Paleta (grafite + vermelho Marlboro) e efeitos vêm de scripts/theme.py: `python3 scripts/theme.py rosso assets`.
-  O pescador (datalake.svg) vem de scripts/datalake.py.
+  Paleta (azul-grafite + verde de status) e o header com DAG vêm de scripts/theme.py: `python scripts/theme.py pipeline assets`.
 
   Cobrinha de contribuições (gerada por .github/workflows/snake.yml):
   <picture>
